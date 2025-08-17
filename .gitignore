@@ -1,0 +1,20 @@
+# Ignore OS files
+.DS_Store
+Thumbs.db
+
+# Editor directories and files
+.vscode/
+.idea/
+*.swp
+
+# Node and Python
+node_modules/
+__pycache__/
+
+# Logs
+*.log
+
+# Certificates and secrets (do not commit real keys!)
+/etc/letsencrypt/
+*.pem
+*.key

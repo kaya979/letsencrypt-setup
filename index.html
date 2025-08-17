@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apache2 + Let’s Encrypt Setup Guide</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 2rem auto;
+      max-width: 900px;
+      line-height: 1.6;
+      background: #f8f9fa;
+      color: #212529;
+    }
+    h1, h2 {
+      color: #0d6efd;
+    }
+    code {
+      background: #f1f3f5;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-family: monospace;
+      color: #212529;
+    }
+    pre {
+      background: #f1f3f5;
+      color: #212529;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    .step {
+      background: white;
+      padding: 1rem 1.5rem;
+      margin-bottom: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+  <h1>🌐 Apache2 + No-IP + Let’s Encrypt Setup Guide</h1>
+  <p>This page summarizes all the steps to host a secure HTTPS website from a home laptop running openSUSE Tumbleweed with Apache2 and Let’s Encrypt.</p>
+
+  <div class="step">
+    <h2>1. Install packages</h2>
+    <pre><code>sudo zypper install apache2 apache2-mod_ssl certbot python3-certbot-apache</code></pre>
+  </div>
+
+  <div class="step">
+    <h2>2. Configure No-IP DynDNS</h2>
+    <ul>
+      <li>Create a hostname on <a href="https://www.noip.com/">No-IP</a>, e.g. <code>laniakea.sytes.net</code>.</li>
+      <li>Ensure it updates with your external IP (via router or No-IP client).</li>
+      <li>Verify DNS with: <code>ping laniakea.sytes.net</code></li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <h2>3. Open firewall ports</h2>
+    <pre><code>sudo firewall-cmd --permanent --add-service=http
+sudo firewall-cmd --permanent --add-service=https
+sudo firewall-cmd --reload</code></pre>
+  </div>
+
+  <div class="step">
+    <h2>4. Router port forwarding</h2>
+    <ul>
+      <li>Forward WAN TCP <strong>80 → 80</strong> on your laptop’s LAN IP.</li>
+      <li>Forward WAN TCP <strong>443 → 443</strong> on your laptop’s LAN IP.</li>
+      <li>Check with an external port checker.</li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <h2>5. Apache Virtual Host</h2>
+    <pre><code>&lt;VirtualHost *:80&gt;
+    ServerName laniakea.sytes.net
+    DocumentRoot /srv/www/htdocs
+&lt;/VirtualHost&gt;
+
+&lt;VirtualHost *:443&gt;
+    ServerName laniakea.sytes.net
+    DocumentRoot /srv/www/htdocs
+
+    SSLEngine on
+    SSLCertificateFile /etc/letsencrypt/live/laniakea.sytes.net/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/laniakea.sytes.net/privkey.pem
+&lt;/VirtualHost&gt;
+</code></pre>
+  </div>
+
+  <div class="step">
+    <h2>6. Request Let’s Encrypt SSL</h2>
+    <pre><code>sudo certbot --apache -d laniakea.sytes.net</code></pre>
+  </div>
+
+  <div class="step">
+    <h2>7. Automatic Renewal (cron)</h2>
+    <pre><code>sudo crontab -e</code></pre>
+    Add:
+    <pre><code>0 3,15 * * * certbot renew --quiet --deploy-hook "systemctl reload apache2"</code></pre>
+    Test:
+    <pre><code>sudo certbot renew --dry-run</code></pre>
+    <pre><code># if this command doesn't work, first use certbot command to give standalone keys and insert in correct directory and config :
+#   sudo certbot certonly --webroot -w /srv/www/htdocs</code></pre>
+  </div>
+
+  <div class="step">
+    <h2>8. Verify</h2>
+    <ul>
+      <li>Open <a href="http://laniakea.sytes.net">http://laniakea.sytes.net</a> and <a href="https://laniakea.sytes.net">https://laniakea.sytes.net</a></li>
+      <li>Check certificate expiry:
+        <pre><code>openssl s_client -connect laniakea.sytes.net:443 -servername laniakea.sytes.net 2&gt;/dev/null | openssl x509 -noout -dates</code></pre>
+      </li>
+    </ul>
+  </div>
+
+  <h2>🎉 Done!</h2>
+  <p>You now have Apache2 with a valid HTTPS site using Let’s Encrypt, auto-renewed and running from your home laptop.</p>
+</body>
+</html>
